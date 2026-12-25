@@ -1624,62 +1624,128 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (opts.cacheKey) photo.lastPv = { key: opts.cacheKey, canvas: c };
         return c;
       }
-            var slotDetectCache = new Map();
-      function detectTransparentSlots(frame, img, targetW, targetH, fallbackSlots) {
-        if (!frame || !img || !img.complete || !img.naturalWidth) return fallbackSlots;
-        var key = frame.id + '_' + targetW + 'x' + targetH;
-        if (slotDetectCache.has(key)) return slotDetectCache.get(key);
+      var slotDetectCache = new Map();
+      var framePreparedCache = new Map();
 
-        var sw = 180;
-        var sh = Math.max(180, Math.round(sw * (img.naturalHeight / img.naturalWidth)));
-        var tc = document.createElement('canvas');
-        tc.width = sw; tc.height = sh;
-        var tctx = tc.getContext('2d');
-        tctx.drawImage(img, 0, 0, sw, sh);
-        var data = tctx.getImageData(0, 0, sw, sh).data;
+      function prepareOverlayFrame(frame, img) {
+        if (!frame || !img || !img.complete || !img.naturalWidth) return null;
+        if (framePreparedCache.has(frame.id)) return framePreparedCache.get(frame.id);
 
-        var rowRatio = new Array(sh);
-        for (var y = 0; y < sh; y++) {
-          var trans = 0;
-          for (var x = 0; x < sw; x++) {
-            if (data[(y * sw + x) * 4 + 3] < 40) trans++;
-          }
-          rowRatio[y] = trans / sw;
-        }
+        var nw = img.naturalWidth, nh = img.naturalHeight;
+        var scanW = 240, scanH = Math.max(240, Math.round(scanW * (nh / nw)));
+        var sc = document.createElement('canvas');
+        sc.width = scanW; sc.height = scanH;
+        var sctx = sc.getContext('2d');
+        sctx.drawImage(img, 0, 0, scanW, scanH);
+        var sd = sctx.getImageData(0, 0, scanW, scanH).data;
 
-        var bands = [], inBand = false, y0 = 0;
-        for (var y2 = 0; y2 < sh; y2++) {
-          if (rowRatio[y2] > 0.35 && !inBand) { inBand = true; y0 = y2; }
-          else if (rowRatio[y2] <= 0.35 && inBand) {
-            inBand = false;
-            if (y2 - y0 > sh * 0.06) bands.push([y0, y2 - 1]);
+        var minX = scanW, minY = scanH, maxX = -1, maxY = -1;
+        for (var y = 0; y < scanH; y++) {
+          for (var x = 0; x < scanW; x++) {
+            var i = (y * scanW + x) * 4;
+            var a = sd[i + 3], r = sd[i], g = sd[i + 1], b = sd[i + 2];
+            var isOuterEmpty = a < 30 || (r > 248 && g > 248 && b > 248);
+            if (!isOuterEmpty) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
           }
         }
-        if (inBand && sh - y0 > sh * 0.06) bands.push([y0, sh - 1]);
-        if (bands.length !== fallbackSlots.length) {
-          slotDetectCache.set(key, fallbackSlots);
-          return fallbackSlots;
+        if (maxX <= minX || maxY <= minY) { minX = 0; minY = 0; maxX = scanW - 1; maxY = scanH - 1; }
+
+        var cropX = Math.floor((minX / scanW) * nw);
+        var cropY = Math.floor((minY / scanH) * nh);
+        var cropW = Math.max(1, Math.ceil(((maxX - minX + 1) / scanW) * nw));
+        var cropH = Math.max(1, Math.ceil(((maxY - minY + 1) / scanH) * nh));
+
+        var out = document.createElement('canvas');
+        out.width = cropW; out.height = cropH;
+        var octx = out.getContext('2d');
+        octx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+        var mw = 200, mh = Math.max(200, Math.round(mw * (cropH / cropW)));
+        var mc = document.createElement('canvas');
+        mc.width = mw; mc.height = mh;
+        var mctx = mc.getContext('2d');
+        mctx.drawImage(out, 0, 0, mw, mh);
+        var md = mctx.getImageData(0, 0, mw, mh).data;
+
+        function isHolePixel(idx, useWhite) {
+          var a = md[idx + 3];
+          if (a < 45) return true;
+          return useWhite && md[idx] > 238 && md[idx + 1] > 238 && md[idx + 2] > 238;
         }
 
-        var detected = bands.map(function (b) {
-          var minX = sw, maxX = 0;
+        function findBands(useWhite) {
+          var bands = [], inBand = false, y0 = 0;
+          for (var yy = 0; yy < mh; yy++) {
+            var cnt = 0;
+            for (var xx = 0; xx < mw; xx++) {
+              if (isHolePixel((yy * mw + xx) * 4, useWhite)) cnt++;
+            }
+            var ratio = cnt / mw;
+            if (ratio > 0.42 && !inBand) { inBand = true; y0 = yy; }
+            else if (ratio <= 0.42 && inBand) {
+              inBand = false;
+              if (yy - y0 > mh * 0.08) bands.push([y0, yy - 1]);
+            }
+          }
+          if (inBand && mh - y0 > mh * 0.08) bands.push([y0, mh - 1]);
+          return bands;
+        }
+
+        var useWhiteMode = false;
+        var bands = findBands(false);
+        if (bands.length < 2) {
+          var whiteBands = findBands(true);
+          if (whiteBands.length >= 2) { bands = whiteBands; useWhiteMode = true; }
+        }
+
+        var normSlots = bands.map(function (b) {
+          var lx0 = mw, lx1 = 0;
           for (var yy = b[0]; yy <= b[1]; yy++) {
-            for (var xx = 0; xx < sw; xx++) {
-              if (data[(yy * sw + xx) * 4 + 3] < 40) {
-                if (xx < minX) minX = xx;
-                if (xx > maxX) maxX = xx;
+            for (var xx = 0; xx < mw; xx++) {
+              if (isHolePixel((yy * mw + xx) * 4, useWhiteMode)) {
+                if (xx < lx0) lx0 = xx;
+                if (xx > lx1) lx1 = xx;
               }
             }
           }
           return {
-            x: Math.max(0, (minX / sw) * targetW - 2),
-            y: Math.max(0, (b[0] / sh) * targetH - 2),
-            w: Math.min(targetW, ((maxX - minX + 1) / sw) * targetW + 4),
-            h: Math.min(targetH, ((b[1] - b[0] + 1) / sh) * targetH + 4)
+            nx: Math.max(0, lx0 / mw),
+            ny: Math.max(0, b[0] / mh),
+            nw: Math.min(1, (lx1 - lx0 + 1) / mw),
+            nh: Math.min(1, (b[1] - b[0] + 1) / mh)
           };
         });
-        slotDetectCache.set(key, detected);
-        return detected;
+
+        if (useWhiteMode && normSlots.length) {
+          octx.save();
+          octx.globalCompositeOperation = 'destination-out';
+          normSlots.forEach(function (ns) {
+            octx.fillRect(ns.nx * cropW, ns.ny * cropH, ns.nw * cropW, ns.nh * cropH);
+          });
+          octx.restore();
+        }
+
+        var info = { canvas: out, w: cropW, h: cropH, normSlots: normSlots };
+        framePreparedCache.set(frame.id, info);
+        return info;
+      }
+
+      function detectTransparentSlots(frame, img, targetW, targetH, fallbackSlots) {
+        var prep = prepareOverlayFrame(frame, img);
+        if (!prep || !prep.normSlots.length) return fallbackSlots;
+        return prep.normSlots.map(function (ns) {
+          return {
+            x: Math.max(0, ns.nx * targetW - 2),
+            y: Math.max(0, ns.ny * targetH - 2),
+            w: Math.min(targetW, ns.nw * targetW + 4),
+            h: Math.min(targetH, ns.nh * targetH + 4)
+          };
+        });
       }
 
 
@@ -1693,6 +1759,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                  if (isOverlay && custom.natW && custom.natH) {
           h = Math.round(w * (custom.natH / custom.natW));
         }
+                var prepInit = isOverlay ? prepareOverlayFrame(custom, getCustomImg(custom)) : null;
+        if (prepInit) h = Math.round(w * (prepInit.h / prepInit.w));
+
 
         ctx.save(); setHQ(ctx);
         if (isOverlay) {
@@ -1740,7 +1809,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
         if (isOverlay) {
           var oImg = getCustomImg(custom);
-          if (oImg && oImg.complete && oImg.naturalWidth > 0) ctx.drawImage(oImg, 0, 0, w, h);
+          var prep = prepareOverlayFrame(custom, oImg);
+          if (prep) ctx.drawImage(prep.canvas, 0, 0, w, h);
+          var prep = prepareOverlayFrame(custom, oImg);
+          if (prep) ctx.drawImage(prep.canvas, 0, 0, w, h);
+          else if (oImg && oImg.complete && oImg.naturalWidth > 0) ctx.drawImage(oImg, 0, 0, w, h);
+
         } else {
           var qrObj = getShotQr(), qrRect = qrObj ? getQrRect(layout, scale) : null;
           var capMaxW = qrRect ? (w - 2 * (qrRect.labelRight + 14 * scale)) : w * 0.92;
