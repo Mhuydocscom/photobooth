@@ -447,6 +447,33 @@
       .dock-left, .dock-right { justify-self: center; }
       .step-pill { padding: 7px 11px; font-size: 0.78rem; }
     }
+        .result-layout {
+      max-width: 960px; width: 100%; margin: 0 auto;
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(290px, 0.95fr);
+      gap: 24px; align-items: center;
+    }
+    .result-photo-card { padding: 20px; display: grid; place-items: center; }
+    .result-photo-card img {
+      max-height: 74vh; max-width: 100%; width: auto; height: auto;
+      border-radius: 12px; box-shadow: var(--paper-shadow); display: block;
+    }
+    .result-qr-card {
+      padding: 28px 24px; display: flex; flex-direction: column;
+      align-items: center; text-align: center; gap: 14px;
+    }
+    .result-qr-card h2 { font-size: 1.2rem; font-weight: 800; }
+    .result-qr-box {
+      width: 268px; height: 268px; padding: 14px; border-radius: 22px;
+      background: #fff; border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(72, 48, 42, 0.1);
+      display: grid; place-items: center;
+    }
+    .result-qr-box img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    .result-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    @media (max-width: 820px) {
+      .result-layout { grid-template-columns: 1fr; }
+      .result-photo-card img { max-height: 55vh; }
+    }
   </style>
 </head>
 <body data-theme="peach">
@@ -873,11 +900,29 @@
               </div>
             </div>
 
-            <button class="btn btn-primary btn-lg" id="downloadPngBtn" type="button">Tải ảnh PNG rõ nét</button>
+            <button class="btn btn-primary btn-lg" id="downloadPngBtn" type="button">Tạo Ảnh</button>
             <div class="export-sub-row">
               <button class="btn btn-soft btn-sm" id="backToCaptureBtn" type="button">← Chụp thêm / sửa ô</button>
               <button class="btn btn-soft btn-sm" id="retakeFinalBtn" type="button">↺ Chụp lượt mới</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+        <!-- MÀN 4: XEM ẢNH TO & QUÉT QR -->
+    <section class="view" id="viewResult" hidden>
+      <div class="result-layout">
+        <div class="card result-photo-card">
+          <img id="resultPhotoImg" alt="Ảnh thành phẩm" />
+        </div>
+        <div class="card result-qr-card">
+          <h2>Quét mã QR để lấy ảnh</h2>
+          <div class="result-qr-box" id="resultQrBox"></div>
+          <p class="qr-note" id="resultQrStatus">Mở camera điện thoại hoặc Zalo hướng vào mã QR để lưu ảnh gốc.</p>
+          <div class="result-actions">
+            <button class="btn btn-primary btn-lg" id="resultDownloadBtn" type="button">Tải ảnh PNG</button>
+            <button class="btn btn-soft" id="resultBackEditBtn" type="button">← Quay lại chỉnh sửa</button>
+            <button class="btn btn-ghost" id="resultNewBtn" type="button">↺ Chụp lượt mới</button>
           </div>
         </div>
       </div>
@@ -1177,6 +1222,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         $('viewSelect').hidden = step !== 'select';
         $('viewCapture').hidden = step !== 'capture';
         $('viewDecorate').hidden = step !== 'decorate';
+                if ($('viewResult')) $('viewResult').hidden = step !== 'result';
 
         var order = ['select', 'capture', 'decorate'];
         var curIdx = order.indexOf(step);
@@ -2346,45 +2392,57 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           .then(function (r) { if (!r.ok) throw new Error('upload-' + r.status); return r.json(); })
           .then(function (j) { if (!j || !j.secure_url) throw new Error('no-url'); return j; });
       }
+        var lastResult = { blob: null, fileName: '', objectUrl: '' };
+
+      function showResultScreen(pngBlob, fileName, shareUrl, uploadedOk) {
+        if (lastResult.objectUrl) URL.revokeObjectURL(lastResult.objectUrl);
+        lastResult = { blob: pngBlob, fileName: fileName, objectUrl: URL.createObjectURL(pngBlob) };
+        $('resultPhotoImg').src = lastResult.objectUrl;
+
+        var qrBox = $('resultQrBox');
+        qrBox.innerHTML = '';
+        if (window.qrcode && shareUrl) {
+          var q = window.qrcode(0, 'M');
+          q.addData(shareUrl);
+          q.make();
+          qrBox.innerHTML = q.createImgTag(8, 8, 'Mã QR tải ảnh');
+        }
+        $('resultQrStatus').textContent = uploadedOk
+          ? 'Quét mã QR bằng camera điện thoại hoặc Zalo để mở và lưu ảnh gốc.'
+          : 'Chưa đẩy được ảnh lên Cloudinary nên QR chưa mở được. Bạn vẫn có thể bấm Tải ảnh PNG bên dưới.';
+        goToStep('result');
+      }
+
       function downloadFinalPNG() {
-        if (filledCount() === 0) { showToast('Chưa có ảnh nào để tải'); return; }
+        if (filledCount() === 0) { showToast('Chưa có ảnh nào để tạo'); return; }
         var btn = $('downloadPngBtn'), oldText = btn.textContent;
-        btn.disabled = true; btn.textContent = 'Đang xuất ảnh nét cao...';
-        if (cloudOn()) state.shotId = null; // mỗi lần xuất là một ảnh mới, có mã QR riêng
-        var permP = (state.saveDir && canSaveToFolder() && !isPublicHost() && !cloudOn()) ? ensureDirPermission(state.saveDir) : Promise.resolve(false);
-        Promise.all([permP, sleep(30).then(buildExportCanvas)]).then(function (res) {
-          var useDir = res[0], c = res[1], base = ensureShotId();
+        btn.disabled = true; btn.textContent = 'Đang tạo ảnh...';
+        if (cloudOn()) state.shotId = null;
+        sleep(30).then(buildExportCanvas).then(function (c) {
+          var base = ensureShotId();
+          var targetUrl = shotUrl();
           return canvasToBlob(c).then(function (png) {
             if (cloudOn()) {
-              return uploadToCloud(png, CLOUD.folder + '/' + base).then(function () {
-                downloadBlob(png, base + '.png');
-                showToast('Đã đưa ảnh lên mạng. Mã QR trên ảnh đã sẵn sàng để khách quét.');
+              return uploadToCloud(png, CLOUD.folder + '/' + base).then(function (res) {
+                showResultScreen(png, base + '.png', res.secure_url || targetUrl, true);
               }, function () {
-                downloadBlob(png, base + '.png');
-                showToast('Chưa đưa được ảnh lên mạng nên QR chưa dùng được. Kiểm tra kết nối rồi xuất lại.');
+                showResultScreen(png, base + '.png', targetUrl, false);
               });
             }
-            if (isPublicHost()) {
-              downloadBlob(png, base + '.png');
-              showToast('Đã tải ảnh PNG rõ nét (' + c.width + ' × ' + c.height + ' px)');
-              return;
-            }
-            var html = buildShotPage(base);
-            if (useDir) {
-              return writeShotToFolder(state.saveDir, base, png, html).then(function () {
-                showToast('Đã lưu ảnh và trang QR vào thư mục anh/');
-              }, function () {
-                saveAsDownloads(base, png, html);
-              });
-            }
-            saveAsDownloads(base, png, html);
+            showResultScreen(png, base + '.png', targetUrl, false);
           });
         }).catch(function () {
-          showToast('Không thể xuất ảnh ở mức 1.5× trên thiết bị này, hãy thử chọn "Chuẩn (1×)"');
+          showToast('Không thể tạo ảnh ở mức 1.5× trên thiết bị này, hãy thử chọn "Chuẩn (1×)"');
         }).then(function () {
           btn.textContent = oldText; btn.disabled = false;
         });
       }
+
+      $('resultDownloadBtn').addEventListener('click', function () {
+        if (lastResult.blob) downloadBlob(lastResult.blob, lastResult.fileName);
+      });
+      $('resultBackEditBtn').addEventListener('click', function () { goToStep('decorate'); });
+      $('resultNewBtn').addEventListener('click', function () { clearPhotosAndRestart('select'); });
 
       /* ===== Tải ảnh chụp & khung riêng ===== */
       function handleUploadPhotos(files) {
