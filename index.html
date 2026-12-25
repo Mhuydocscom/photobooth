@@ -1622,6 +1622,64 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (opts.cacheKey) photo.lastPv = { key: opts.cacheKey, canvas: c };
         return c;
       }
+            var slotDetectCache = new Map();
+      function detectTransparentSlots(frame, img, targetW, targetH, fallbackSlots) {
+        if (!frame || !img || !img.complete || !img.naturalWidth) return fallbackSlots;
+        var key = frame.id + '_' + targetW + 'x' + targetH;
+        if (slotDetectCache.has(key)) return slotDetectCache.get(key);
+
+        var sw = 180;
+        var sh = Math.max(180, Math.round(sw * (img.naturalHeight / img.naturalWidth)));
+        var tc = document.createElement('canvas');
+        tc.width = sw; tc.height = sh;
+        var tctx = tc.getContext('2d');
+        tctx.drawImage(img, 0, 0, sw, sh);
+        var data = tctx.getImageData(0, 0, sw, sh).data;
+
+        var rowRatio = new Array(sh);
+        for (var y = 0; y < sh; y++) {
+          var trans = 0;
+          for (var x = 0; x < sw; x++) {
+            if (data[(y * sw + x) * 4 + 3] < 40) trans++;
+          }
+          rowRatio[y] = trans / sw;
+        }
+
+        var bands = [], inBand = false, y0 = 0;
+        for (var y2 = 0; y2 < sh; y2++) {
+          if (rowRatio[y2] > 0.35 && !inBand) { inBand = true; y0 = y2; }
+          else if (rowRatio[y2] <= 0.35 && inBand) {
+            inBand = false;
+            if (y2 - y0 > sh * 0.06) bands.push([y0, y2 - 1]);
+          }
+        }
+        if (inBand && sh - y0 > sh * 0.06) bands.push([y0, sh - 1]);
+        if (bands.length !== fallbackSlots.length) {
+          slotDetectCache.set(key, fallbackSlots);
+          return fallbackSlots;
+        }
+
+        var detected = bands.map(function (b) {
+          var minX = sw, maxX = 0;
+          for (var yy = b[0]; yy <= b[1]; yy++) {
+            for (var xx = 0; xx < sw; xx++) {
+              if (data[(yy * sw + xx) * 4 + 3] < 40) {
+                if (xx < minX) minX = xx;
+                if (xx > maxX) maxX = xx;
+              }
+            }
+          }
+          return {
+            x: Math.max(0, (minX / sw) * targetW - 2),
+            y: Math.max(0, (b[0] / sh) * targetH - 2),
+            w: Math.min(targetW, ((maxX - minX + 1) / sw) * targetW + 4),
+            h: Math.min(targetH, ((b[1] - b[0] + 1) / sh) * targetH + 4)
+          };
+        });
+        slotDetectCache.set(key, detected);
+        return detected;
+      }
+
 
        function drawFrame(ctx, opts) {
         opts = opts || {};
@@ -1630,6 +1688,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var w = Math.round(layout.w * scale), h = Math.round(layout.h * scale);
         var footerH = layout.footerH * scale, radius = state.radius * scale;
         var isOverlay = !!(custom && custom.mode === 'overlay');
+                 if (isOverlay && custom.natW && custom.natH) {
+          h = Math.round(w * (custom.natH / custom.natW));
+        }
 
         ctx.save(); setHQ(ctx);
         if (isOverlay) {
@@ -1642,11 +1703,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           }
           drawPattern(ctx, w, h, state.patternKey, theme.patInk, state.patternOpacity, state.patternScale, scale);
         }
-
         var p = getEffectiveParams();
         var pSig = opts.cacheKey ? (opts.cacheKey + '_' + scale.toFixed(2) + '_' + JSON.stringify(p)) : '';
-        layout.slots.forEach(function (sl, idx) {
-          var sx = Math.round(sl.x * scale), sy = Math.round(sl.y * scale), sw = Math.round(sl.w * scale), sh = Math.round(sl.h * scale);
+        var drawSlots = isOverlay
+          ? detectTransparentSlots(custom, getCustomImg(custom), w, h, layout.slots)
+          : layout.slots;
+        drawSlots.forEach(function (sl, idx) {
+          var sx = Math.round(isOverlay ? sl.x : sl.x * scale);
+          var sy = Math.round(isOverlay ? sl.y : sl.y * scale);
+          var sw = Math.round(isOverlay ? sl.w : sl.w * scale);
+          var sh = Math.round(isOverlay ? sl.h : sl.h * scale);
+
           var photo = state.photos[idx];
           ctx.save(); roundRect(ctx, sx, sy, sw, sh, isOverlay ? 0 : radius); ctx.clip();
           if (photo) {
@@ -2479,7 +2546,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             drawCover(tc.getContext('2d'), img, 0, 0, 180, 120);
             var mode = $('uploadModeSelect').value;
             var cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Khung của tôi';
-            var frame = { id: 'cf_' + Date.now(), name: cleanName, layoutKey: state.layoutKey, mode: mode, dataUrl: dataUrl, thumbUrl: tc.toDataURL('image/png') };
+                       var frame = {
+              id: 'cf_' + Date.now(),
+              name: cleanName,
+              layoutKey: state.layoutKey,
+              mode: mode,
+              natW: img.naturalWidth,
+              natH: img.naturalHeight,
+              dataUrl: dataUrl,
+              thumbUrl: tc.toDataURL('image/png')
+            };
+
             customImgCache.set(frame.id, img);
             state.customFrames.unshift(frame);
             state.activeCustomFrameId = frame.id;
@@ -2786,12 +2863,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (canSaveToFolder()) {
         kvGet('saveDir').then(function (h) { if (h) state.saveDir = h; syncSaveUI(); });
       } else { syncSaveUI(); }
+      var BUILTIN_FRAMES = [];
       dbAll().then(function (rows) {
-        if (rows && rows.length) {
-          state.customFrames = rows.sort(function (a, b) { return String(b.id).localeCompare(String(a.id)); });
-          syncFrameControls();
+        var saved = (rows && rows.length)
+          ? rows.sort(function (a, b) { return String(b.id).localeCompare(String(a.id)); })
+          : [];
+        state.customFrames = BUILTIN_FRAMES.concat(saved);
+        if (!state.activeCustomFrameId && BUILTIN_FRAMES.length) {
+          state.activeCustomFrameId = BUILTIN_FRAMES[0].id;
         }
+        syncFrameControls();
       });
+
     })();
   </script>
 </body>
