@@ -1013,7 +1013,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var toastTimer = null, audioCtx = null, previewRaf = 0;
       var qrCache = { url: '', qr: null }, alignDrag = null;
       /* Cấu hình đưa ảnh lên mạng (Cloudinary) và trang xem ảnh. Để trống thì trang chạy như cũ */
-      var CLOUD = { cloudName: '', uploadPreset: '', folder: 'baller-booth', viewerBase: '' };
+      var CLOUD = {
+        cloudName: 'lt7r967c',
+        uploadPreset: 'baller-booth',
+        folder: 'baller-booth',
+        viewerBase: 'https://cloudinary.com'
+      };
       function cloudOn() { return !!(CLOUD.cloudName && CLOUD.uploadPreset && CLOUD.viewerBase); }
 
       function getLayout() { return LAYOUTS[state.layoutKey]; }
@@ -2116,8 +2121,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var base = /^https?:\/\/\S+$/i.test(pub) ? pub : location.href;
         try { return new URL('anh/', base).href; } catch (e) { return ''; }
       }
-      function shotUrl() {
-        if (cloudOn()) return CLOUD.viewerBase + '?id=' + encodeURIComponent(ensureShotId());
+   function shotUrl() {
+        if (cloudOn()) return CLOUD.viewerBase + encodeURIComponent(ensureShotId()) + '.png';
         var folder = shotFolderUrl();
         return folder ? folder + ensureShotId() + '.html' : '';
       }
