@@ -6,23 +6,23 @@
   <title>Baller Booth — Studio Ảnh Dịu Nhẹ</title>
   <style>
     :root, [data-theme="peach"] {
-      --bg: #fbf6f2;
-      --bg-glow-1: rgba(246, 206, 200, 0.55);
-      --bg-glow-2: rgba(252, 232, 206, 0.65);
-      --surface: #fffdf9;
-      --surface-soft: #f5ebe4;
-      --surface-tint: #fcf6f1;
-      --text: #463532;
-      --text-soft: #856d67;
-      --border: #ecdcd4;
-      --accent: #df9196;
-      --accent-deep: #c9737a;
-      --accent-soft: #fae9e8;
-      --accent-grad: linear-gradient(135deg, #f0b7ad 0%, #df8d93 100%);
-      --accent-shadow: 0 12px 26px rgba(212, 123, 130, 0.28);
-      --card-shadow: 0 14px 40px rgba(96, 62, 54, 0.07);
-      --paper-shadow: 0 22px 50px rgba(72, 48, 42, 0.16);
-      --ring: rgba(223, 145, 150, 0.35);
+      --bg: #faf5ef;
+      --bg-glow-1: rgba(235, 152, 102, 0.24);
+      --bg-glow-2: rgba(242, 214, 182, 0.45);
+      --surface: #fffcf8;
+      --surface-soft: #f2e7dc;
+      --surface-tint: #f9f2ea;
+      --text: #2e2420;
+      --text-soft: #756055;
+      --border: #e6d5c5;
+      --accent: #d96b38;
+      --accent-deep: #b85224;
+      --accent-soft: #fae8dd;
+      --accent-grad: linear-gradient(135deg, #e88958 0%, #c95d2b 100%);
+      --accent-shadow: 0 12px 26px rgba(201, 93, 43, 0.26);
+      --card-shadow: 0 14px 40px rgba(62, 40, 28, 0.07);
+      --paper-shadow: 0 22px 50px rgba(48, 30, 20, 0.16);
+      --ring: rgba(217, 107, 56, 0.32);
     }
 
     [data-theme="matcha"] {
@@ -506,7 +506,7 @@
       </nav>
 
       <div class="top-right">
-        <div class="theme-dots" id="themeDots" title="Đổi tông màu giao diện">
+        <div class="theme-dots" id="themeDots" hidden title="Đổi tông màu giao diện">
           <button class="theme-dot active" type="button" data-ui-theme="peach" style="background:linear-gradient(135deg,#f3cfc7,#df9196);" aria-label="Kem đào"></button>
           <button class="theme-dot" type="button" data-ui-theme="matcha" style="background:linear-gradient(135deg,#c9dcc0,#82a37a);" aria-label="Matcha sữa"></button>
           <button class="theme-dot" type="button" data-ui-theme="sky" style="background:linear-gradient(135deg,#c8ddf5,#83a4cf);" aria-label="Xanh mây"></button>
@@ -878,7 +878,7 @@
           </div>
 
           <div class="export-footer">
-            <div class="qr-box" id="qrBox">
+            <div class="qr-box" id="qrBox" hidden>
               <div class="field-label">
                 <span>Mã QR tải ảnh · góc dưới trái</span>
               </div>
@@ -1623,28 +1623,32 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return c;
       }
 
-      function drawFrame(ctx, opts) {
+       function drawFrame(ctx, opts) {
         opts = opts || {};
         var scale = opts.scale || 1;
         var layout = getLayout(), theme = getColor(), custom = getActiveCustom();
         var w = Math.round(layout.w * scale), h = Math.round(layout.h * scale);
         var footerH = layout.footerH * scale, radius = state.radius * scale;
-        var isOverlay = custom && custom.mode === 'overlay';
+        var isOverlay = !!(custom && custom.mode === 'overlay');
 
         ctx.save(); setHQ(ctx);
-        ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, w, h);
-        if (custom && custom.mode === 'bg') {
-          var bImg = getCustomImg(custom);
-          if (bImg && bImg.complete && bImg.naturalWidth > 0) drawCover(ctx, bImg, 0, 0, w, h);
+        if (isOverlay) {
+          ctx.clearRect(0, 0, w, h);
+        } else {
+          ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, w, h);
+          if (custom && custom.mode === 'bg') {
+            var bImg = getCustomImg(custom);
+            if (bImg && bImg.complete && bImg.naturalWidth > 0) drawCover(ctx, bImg, 0, 0, w, h);
+          }
+          drawPattern(ctx, w, h, state.patternKey, theme.patInk, state.patternOpacity, state.patternScale, scale);
         }
-        if (!isOverlay) drawPattern(ctx, w, h, state.patternKey, theme.patInk, state.patternOpacity, state.patternScale, scale);
 
         var p = getEffectiveParams();
         var pSig = opts.cacheKey ? (opts.cacheKey + '_' + scale.toFixed(2) + '_' + JSON.stringify(p)) : '';
         layout.slots.forEach(function (sl, idx) {
           var sx = Math.round(sl.x * scale), sy = Math.round(sl.y * scale), sw = Math.round(sl.w * scale), sh = Math.round(sl.h * scale);
           var photo = state.photos[idx];
-          ctx.save(); roundRect(ctx, sx, sy, sw, sh, radius); ctx.clip();
+          ctx.save(); roundRect(ctx, sx, sy, sw, sh, isOverlay ? 0 : radius); ctx.clip();
           if (photo) {
             ctx.drawImage(processPhotoSlot(photo, sw, sh, p, { sharpen: !!opts.sharpen, cacheKey: pSig ? (pSig + '_' + sw + 'x' + sh) : '' }), sx, sy, sw, sh);
           } else {
@@ -1658,7 +1662,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ctx.restore();
           var activeHint = opts.showHints !== false && idx === state.selectedSlot && (!photo || state.step === 'capture');
           if (!isOverlay || activeHint) {
-            ctx.save(); roundRect(ctx, sx, sy, sw, sh, radius);
+            ctx.save(); roundRect(ctx, sx, sy, sw, sh, isOverlay ? 0 : radius);
             ctx.lineWidth = activeHint ? 7 * scale : 2.5 * scale;
             ctx.strokeStyle = activeHint ? (getComputedStyle(document.documentElement).getPropertyValue('--accent-deep').trim() || '#c9737a') : theme.border;
             ctx.stroke(); ctx.restore();
@@ -1668,26 +1672,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (isOverlay) {
           var oImg = getCustomImg(custom);
           if (oImg && oImg.complete && oImg.naturalWidth > 0) ctx.drawImage(oImg, 0, 0, w, h);
+        } else {
+          var qrObj = getShotQr(), qrRect = qrObj ? getQrRect(layout, scale) : null;
+          var capMaxW = qrRect ? (w - 2 * (qrRect.labelRight + 14 * scale)) : w * 0.92;
+          var ft = h - footerH, cx = w / 2, cap = state.caption.trim(), dt = formatDate();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (cap && state.showDate) {
+            ctx.fillStyle = theme.text; setFitFont(ctx, cap.toUpperCase(), Math.round(w * 0.036), '800 ', capMaxW);
+            ctx.fillText(cap.toUpperCase(), cx, ft + footerH * 0.4);
+            ctx.fillStyle = theme.sub; ctx.font = '600 ' + Math.round(w * 0.022) + 'px ui-monospace, Consolas, monospace';
+            ctx.fillText(dt, cx, ft + footerH * 0.67);
+          } else if (cap) {
+            ctx.fillStyle = theme.text; setFitFont(ctx, cap.toUpperCase(), Math.round(w * 0.04), '800 ', capMaxW);
+            ctx.fillText(cap.toUpperCase(), cx, ft + footerH * 0.52);
+          } else if (state.showDate) {
+            ctx.fillStyle = theme.sub; ctx.font = '600 ' + Math.round(w * 0.026) + 'px ui-monospace, Consolas, monospace';
+            ctx.fillText(dt, cx, ft + footerH * 0.52);
+          }
+          if (qrObj && qrRect) drawShotQr(ctx, qrObj, qrRect, theme);
         }
 
-        var qrObj = getShotQr(), qrRect = qrObj ? getQrRect(layout, scale) : null;
-        var capMaxW = qrRect ? (w - 2 * (qrRect.labelRight + 14 * scale)) : w * 0.92;
-        var ft = h - footerH, cx = w / 2, cap = state.caption.trim(), dt = formatDate();
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        if (cap && state.showDate) {
-          ctx.fillStyle = theme.text; setFitFont(ctx, cap.toUpperCase(), Math.round(w * 0.036), '800 ', capMaxW);
-          ctx.fillText(cap.toUpperCase(), cx, ft + footerH * 0.4);
-          ctx.fillStyle = theme.sub; ctx.font = '600 ' + Math.round(w * 0.022) + 'px ui-monospace, Consolas, monospace';
-          ctx.fillText(dt, cx, ft + footerH * 0.67);
-        } else if (cap) {
-          ctx.fillStyle = theme.text; setFitFont(ctx, cap.toUpperCase(), Math.round(w * 0.04), '800 ', capMaxW);
-          ctx.fillText(cap.toUpperCase(), cx, ft + footerH * 0.52);
-        } else if (state.showDate) {
-          ctx.fillStyle = theme.sub; ctx.font = '600 ' + Math.round(w * 0.026) + 'px ui-monospace, Consolas, monospace';
-          ctx.fillText(dt, cx, ft + footerH * 0.52);
-        }
-
-        if (qrObj && qrRect) drawShotQr(ctx, qrObj, qrRect, theme);
         if (opts.includeStickers) {
           state.stickers.forEach(function (st) {
             ctx.save();
@@ -2179,7 +2183,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return folder ? folder + ensureShotId() + '.html' : '';
       }
       function getShotQr() {
-        if ((isPublicHost() && !cloudOn()) || !window.qrcode) return null;
+        return null;
         var url = shotUrl();
         if (!url) return null;
         if (qrCache.url !== url) {
@@ -2766,7 +2770,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       try {
         var savedTheme = localStorage.getItem('lumi_ui_theme');
         if (savedTheme && (savedTheme === 'peach' || savedTheme === 'matcha' || savedTheme === 'sky')) {
-          document.body.setAttribute('data-theme', savedTheme);
+          // document.body.setAttribute('data-theme', savedTheme);
           $('themeDots').querySelectorAll('.theme-dot').forEach(function (d) { d.classList.toggle('active', d.getAttribute('data-ui-theme') === savedTheme); });
         }
       } catch (e) {}
