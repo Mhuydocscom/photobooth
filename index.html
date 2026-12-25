@@ -598,7 +598,7 @@
               <span class="soft-badge" id="customGalleryCount">0 khung</span>
             </div>
             <div class="upload-drop">
-              <select class="select-input" id="uploadModeSelect">
+              <select class="select-input" id="uploadModeSelect" hidden>
                 <option value="overlay">Đè lên ảnh (PNG khoét lỗ ô ảnh trong suốt)</option>
                 <option value="bg">Làm nền sau ảnh (JPG/PNG Canva thường)</option>
               </select>
@@ -674,6 +674,8 @@
                 <button class="timer-btn" type="button" data-sec="0">Ngay</button>
                 <button class="timer-btn active" type="button" data-sec="3">3s</button>
                 <button class="timer-btn" type="button" data-sec="5">5s</button>
+                <button class="timer-btn" type="button" data-sec="15">15s</button>
+                <button class="timer-btn" type="button" data-sec="30">30s</button>
               </div>
               <button class="btn btn-soft btn-sm is-locked" id="autoShootBtn" type="button">Chụp tự động</button>
             </div>
@@ -2544,7 +2546,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             var l = getLayout(), ratioDiff = Math.abs((img.width / img.height) - (l.w / l.h)) / (l.w / l.h);
             var tc = document.createElement('canvas'); tc.width = 180; tc.height = 120;
             drawCover(tc.getContext('2d'), img, 0, 0, 180, 120);
-            var mode = $('uploadModeSelect').value;
+            var mode = 'bg';
+            try {
+              var pc = document.createElement('canvas');
+              pc.width = 120;
+              pc.height = Math.max(120, Math.round(120 * (img.height / img.width)));
+              var pctx = pc.getContext('2d');
+              pctx.drawImage(img, 0, 0, pc.width, pc.height);
+              var px = pctx.getImageData(0, 0, pc.width, pc.height).data;
+              var clearCount = 0, totalPx = pc.width * pc.height;
+              for (var k = 3; k < px.length; k += 4) {
+                if (px[k] < 40) clearCount++;
+              }
+              if (clearCount / totalPx > 0.08) mode = 'overlay';
+            } catch (err) {
+              mode = 'overlay';
+            }
+
             var cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Khung của tôi';
                        var frame = {
               id: 'cf_' + Date.now(),
