@@ -1755,7 +1755,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var layout = getLayout(), theme = getColor(), custom = getActiveCustom();
         var w = Math.round(layout.w * scale), h = Math.round(layout.h * scale);
         var footerH = layout.footerH * scale, radius = state.radius * scale;
-        var isOverlay = !!(custom && custom.mode === 'overlay');
+        var isOverlay = !!custom;
                  if (isOverlay && custom.natW && custom.natH) {
           h = Math.round(w * (custom.natH / custom.natW));
         }
@@ -2620,7 +2620,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             var l = getLayout(), ratioDiff = Math.abs((img.width / img.height) - (l.w / l.h)) / (l.w / l.h);
             var tc = document.createElement('canvas'); tc.width = 180; tc.height = 120;
             drawCover(tc.getContext('2d'), img, 0, 0, 180, 120);
-            var mode = 'bg';
+            var mode = 'overlay';
             try {
               var pc = document.createElement('canvas');
               pc.width = 120;
