@@ -2121,8 +2121,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var base = /^https?:\/\/\S+$/i.test(pub) ? pub : location.href;
         try { return new URL('anh/', base).href; } catch (e) { return ''; }
       }
-   function shotUrl() {
-        if (cloudOn()) return CLOUD.viewerBase + encodeURIComponent(ensureShotId()) + '.png';
+      function shotUrl() {
+        if (cloudOn()) {
+          return 'https://' + 'res.' + 'cloudinary.com/' +
+            encodeURIComponent(CLOUD.cloudName) +
+            '/image/upload/' +
+            encodeURIComponent(CLOUD.folder) + '/' +
+            encodeURIComponent(ensureShotId()) + '.png';
+        }
         var folder = shotFolderUrl();
         return folder ? folder + ensureShotId() + '.html' : '';
       }
