@@ -292,6 +292,7 @@
     .vf-br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
 
     .cam-top-bar { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 3; pointer-events: none; }
+    .cam-name { margin-left: 10px; font-size: 0.72rem; opacity: 0.9; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
     .cam-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(58, 42, 38, 0.48); color: #fff; font-size: 0.78rem; font-weight: 700; pointer-events: auto; }
     .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #9ef0b8; box-shadow: 0 0 0 3px rgba(158, 240, 184, 0.35); }
     .cam-tools { display: flex; gap: 7px; pointer-events: auto; }
@@ -640,7 +641,7 @@
             <div class="vf-corner vf-bl"></div><div class="vf-corner vf-br"></div>
 
             <div class="cam-top-bar">
-              <div class="cam-badge" id="camLiveBadge" hidden><span class="live-dot"></span><span id="camSlotIndicator">Ô 1 / 4</span></div>
+              <div class="cam-badge" id="camLiveBadge" hidden><span class="live-dot"></span><span id="camSlotIndicator">Ô 1 / 4</span><span class="cam-name" id="camNameLabel"></span></div>
               <div class="cam-tools" id="camTools" hidden>
                 <button class="cam-icon-chip active" id="flipMirrorBtn" type="button" title="Lật gương">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
@@ -969,16 +970,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { key: 'blush',    name: 'Hồng phấn', bg: '#FADDE1', text: '#6A3844', sub: '#A36B78', slotBg: '#FBECEF', slotText: '#C5929E', border: '#F2C6CE', patInk: '#FFFFFF' },
         { key: 'matcha',   name: 'Matcha',    bg: '#E2EBD9', text: '#354832', sub: '#6E8569', slotBg: '#EEF4E8', slotText: '#9AB094', border: '#CFDEC2', patInk: '#FFFFFF' },
         { key: 'cloud',    name: 'Xanh mây',  bg: '#DDE9F6', text: '#2E435C', sub: '#69819E', slotBg: '#EDF3FA', slotText: '#97AEC9', border: '#C6D9ED', patInk: '#FFFFFF' },
-        { key: 'charcoal', name: 'Đen nhám',  bg: '#232022', text: '#FAF6F4', sub: '#B6ABA8', slotBg: '#322E31', slotText: '#877C79', border: '#3E393D', patInk: '#FFF5F2' }
+        { key: 'charcoal', name: 'Đen nhám',  bg: '#232022', text: '#FAF6F4', sub: '#B6ABA8', slotBg: '#322E31', slotText: '#877C79', border: '#3E393D', patInk: '#FFF5F2' },
+        { key: 'sage',     name: 'Xanh xô thơm', bg: '#DCE3D0', text: '#3A4632', sub: '#728066', slotBg: '#EBF0E3', slotText: '#9CA98E', border: '#CAD5BC', patInk: '#FFFFFF' },
+        { key: 'woodcream', name: 'Kem nâu gỗ', bg: '#F3E7D7', text: '#4E3B2B', sub: '#8C7158', slotBg: '#FAF1E6', slotText: '#B39A7F', border: '#E6D4BC', patInk: '#C9A27C' },
+        { key: 'coolblue', name: 'Xanh lạnh', bg: '#CFE3F0', text: '#1F3A50', sub: '#5C7F98', slotBg: '#E6F1F8', slotText: '#8DB0C5', border: '#B6D2E4', patInk: '#FFFFFF' },
+        { key: 'jade',     name: 'Xanh ngọc bích', bg: '#2F6B5F', text: '#F1FAF7', sub: '#B7D9CF', slotBg: '#3E7F72', slotText: '#8FBDB2', border: '#2A5C52', patInk: '#E6F4EF' },
+        { key: 'jellymint', name: 'Bạc hà kẹo dẻo', bg: '#C9F2E4', text: '#1E4F41', sub: '#4F8C7B', slotBg: '#E4FAF3', slotText: '#86BFAE', border: '#B2E6D5', patInk: '#FFFFFF' },
+        { key: 'persimmon', name: 'Cam hồng', bg: '#F4A58A', text: '#5A2A1C', sub: '#A3583F', slotBg: '#FAD0C0', slotText: '#C77C62', border: '#EE9276', patInk: '#FFF3EC' },
+        { key: 'amber',    name: 'Vàng hổ phách', bg: '#F3C86B', text: '#4D3510', sub: '#8A6424', slotBg: '#FBE3A8', slotText: '#C49A4E', border: '#EAB850', patInk: '#FFF6DC' },
+        { key: 'plum',     name: 'Mận đen trầm', bg: '#2B1B2E', text: '#F6EEF6', sub: '#B9A3BC', slotBg: '#3D2A41', slotText: '#8A7290', border: '#4A3350', patInk: '#F3E3F2' },
+        { key: 'wasabi',   name: 'Xanh mù tạt', bg: '#B7B98A', text: '#2F3218', sub: '#5F6341', slotBg: '#D5D6B0', slotText: '#8E9162', border: '#A5A775', patInk: '#FFFFFF' },
+        { key: 'chrome',   name: 'Bạc chrome', bg: '#D9DDE2', text: '#2E3338', sub: '#6C737C', slotBg: '#EEF0F3', slotText: '#A3ABB5', border: '#C5CBD2', patInk: '#FFFFFF' },
+        { key: 'wine',     name: 'Đỏ rượu retro', bg: '#5E1F28', text: '#FAF0EE', sub: '#D1A9AC', slotBg: '#7A3340', slotText: '#B77A82', border: '#4A1820', patInk: '#F7E2DF' }
       ];
 
       var PATTERNS = [
-        { key: 'none',    label: 'Trơn' },
-        { key: 'dots',    label: 'Chấm bi' },
-        { key: 'grid',    label: 'Kẻ caro' },
-        { key: 'hearts',  label: 'Trái tim' },
-        { key: 'stars',   label: 'Lấp lánh' },
-        { key: 'stripes', label: 'Sọc mảnh' }
+        { key: 'none',       label: 'Trơn' },
+        { key: 'dots',       label: 'Chấm bi nhỏ' },
+        { key: 'gingham',    label: 'Caro gingham' },
+        { key: 'pinstripe',  label: 'Sọc mảnh' },
+        { key: 'wave',       label: 'Lượn sóng' },
+        { key: 'basketball', label: 'Bóng rổ' },
+        { key: 'hearts',     label: 'Trái tim' },
+        { key: 'stars',      label: 'Lấp lánh' }
       ];
 
       var FILTERS = [
@@ -1068,7 +1082,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       };
       function cloudOn() { return !!(CLOUD.cloudName && CLOUD.uploadPreset && CLOUD.viewerBase); }
 
-      function getLayout() { return LAYOUTS[state.layoutKey]; }
+      /* Bố cục thực tế: nếu đang chọn khung có ô trong suốt, số ô và chiều cao lấy theo chính khung */
+      function getLayout() {
+        var base = LAYOUTS[state.layoutKey];
+        var cu = getActiveCustom();
+        if (!cu || !cu.natW || !cu.natH) return base;
+        var prep = prepareOverlayFrame(cu, getCustomImg(cu));
+        if (!prep || !prep.normSlots || !prep.normSlots.length) return base;
+        var W = base.w, H = Math.round(W * (prep.h / prep.w));
+        var slots = slotsPx(prep.normSlots, W, H);
+        return { label: base.label, cols: 1, rows: slots.length, count: slots.length, w: W, h: H, pad: 0, gap: 0,
+                 footerH: base.footerH, slotW: W, slotH: 0, slots: slots };
+      }
       function getColor() {
         for (var i = 0; i < FRAME_COLORS.length; i++) if (FRAME_COLORS[i].key === state.frameColorKey) return FRAME_COLORS[i];
         return FRAME_COLORS[0];
@@ -1281,8 +1306,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           $('switchCamBtn').disabled = true;
         });
       }
+      /* Camera đã chọn lần trước (lưu theo từng trình duyệt) */
+      function getRememberedCam() {
+        try { return localStorage.getItem('lumi_cam_id') || ''; } catch (e) { return ''; }
+      }
       function startCamera(opts) {
         opts = opts || {};
+        if (!opts.deviceId && !opts.facingMode) {
+          var remembered = getRememberedCam();
+          if (remembered) opts = Object.assign({}, opts, { deviceId: remembered, fromMemory: true });
+        }
         var env = checkCameraEnv();
         if (!env.ok) { stopStream(); showCamStatus(env.title, env.desc, true); updateCaptureUI(); return Promise.resolve(); }
         showCamStatus('Đang chuẩn bị camera...', 'Vui lòng chọn <strong>Cho phép</strong> nếu trình duyệt hỏi quyền webcam.', false);
@@ -1293,6 +1326,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
         return navigator.mediaDevices.getUserMedia({ video: videoCfg, audio: false }).catch(function (err) {
           if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
+            if (opts.deviceId) showToast(opts.fromMemory
+              ? 'Camera đã chọn lần trước không còn cắm, đang dùng camera mặc định của máy'
+              : 'Không mở được camera đã chọn, đang dùng camera mặc định của máy');
             return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
           }
           throw err;
@@ -1302,6 +1338,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           try { var pr = camVideo.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
           var track = stream.getVideoTracks()[0];
           var s = track && track.getSettings ? track.getSettings() : {};
+          $('camNameLabel').textContent = track && track.label ? track.label : '';
+          if (opts.explicit && s.deviceId && s.deviceId === opts.deviceId) {
+            try { localStorage.setItem('lumi_cam_id', s.deviceId); } catch (er) {}
+          }
           if (s.facingMode === 'environment') { state.isMirrored = false; state.facingMode = 'environment'; }
           else if (s.facingMode === 'user') { state.isMirrored = true; state.facingMode = 'user'; }
           camVideo.classList.toggle('mirrored', state.isMirrored);
@@ -1410,25 +1450,63 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ctx.quadraticCurveTo(cx, cy, cx, cy + r); ctx.quadraticCurveTo(cx, cy, cx - r, cy);
         ctx.quadraticCurveTo(cx, cy, cx, cy - r); ctx.closePath(); ctx.fill();
       }
+      /* Quả bóng rổ đường nét: vòng tròn, đường chỉ ngang dọc và hai đường cong hai bên */
+      function drawBasketball(ctx, cx, cy, r, lw) {
+        ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+        ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+        ctx.stroke();
+        var c = 0.72 * r;
+        ctx.beginPath();
+        ctx.moveTo(cx - c, cy - c); ctx.quadraticCurveTo(cx + 0.2 * r, cy, cx - c, cy + c);
+        ctx.moveTo(cx + c, cy - c); ctx.quadraticCurveTo(cx - 0.2 * r, cy, cx + c, cy + c);
+        ctx.stroke();
+      }
       function drawPattern(ctx, w, h, key, inkHex, opacityPct, sizePct, s) {
         if (!key || key === 'none') return;
         ctx.save();
         ctx.globalAlpha = Math.max(0.08, Math.min(1, opacityPct / 100)) * (inkHex === '#FFFFFF' ? 0.8 : 0.72);
         ctx.fillStyle = inkHex; ctx.strokeStyle = inkHex;
-        var k = (sizePct / 100) * s, x, y, row, step;
+        var k = (sizePct / 100) * s, x, y, row, step, i, j, cell;
         if (key === 'dots') {
-          step = 88 * k; var rad = 10 * k;
-          for (y = step * 0.4, row = 0; y < h + step; y += step, row++) {
+          step = Math.max(4, Math.round(40 * k));
+          var rad = Math.max(1, 4.5 * k);
+          for (y = step * 0.5, row = 0; y < h + step; y += step, row++) {
             for (x = (row % 2 ? step / 2 : 0); x < w + step; x += step) {
               ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
             }
           }
-        } else if (key === 'grid') {
-          step = 64 * k; ctx.lineWidth = Math.max(1, 3 * s);
+        } else if (key === 'gingham') {
+          cell = Math.max(4, Math.round(34 * k));
+          ctx.globalAlpha *= 0.2;
+          for (i = 0, x = 0; x < w; x += cell, i++) if (i % 2 === 0) ctx.fillRect(x, 0, cell, h);
+          for (j = 0, y = 0; y < h; y += cell, j++) if (j % 2 === 0) ctx.fillRect(0, y, w, cell);
+        } else if (key === 'pinstripe') {
+          step = Math.max(3, Math.round(22 * k));
+          ctx.lineWidth = Math.max(1, 1.6 * k);
+          ctx.globalAlpha *= 0.55;
           ctx.beginPath();
-          for (x = 0; x <= w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-          for (y = 0; y <= h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+          for (x = Math.round(step / 2); x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
           ctx.stroke();
+        } else if (key === 'wave') {
+          var rowStep = Math.max(8, Math.round(60 * k)), period = Math.max(20, 150 * k), amp = Math.max(2, 9 * k);
+          ctx.lineWidth = Math.max(1, 3 * k); ctx.lineCap = 'round';
+          for (y = rowStep * 0.5, row = 0; y < h + rowStep; y += rowStep, row++) {
+            ctx.beginPath();
+            for (x = -period; x <= w + period; x += 4) {
+              var yy = y + amp * Math.sin((x / period) * Math.PI * 2 + (row % 2 ? Math.PI : 0));
+              if (x <= -period) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+            }
+            ctx.stroke();
+          }
+        } else if (key === 'basketball') {
+          step = Math.max(12, Math.round(110 * k));
+          var br = Math.max(3, 15 * k), blw = Math.max(1, 2.2 * k);
+          for (y = step * 0.5, row = 0; y < h + step; y += step, row++) {
+            for (x = (row % 2 ? step / 2 : step * 0.2); x < w + step; x += step) drawBasketball(ctx, x, y, br, blw);
+          }
         } else if (key === 'hearts') {
           step = 112 * k;
           for (y = step * 0.45, row = 0; y < h + step; y += step, row++) {
@@ -1439,11 +1517,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           for (y = step * 0.45, row = 0; y < h + step; y += step, row++) {
             for (x = (row % 2 ? step / 2 : step * 0.2); x < w + step; x += step) drawSparkle(ctx, x, y, (row % 2 ? 12 : 19) * k);
           }
-        } else if (key === 'stripes') {
-          step = 42 * k; ctx.lineWidth = Math.max(1, 8 * k * 0.55);
-          ctx.beginPath();
-          for (x = -h; x < w + h; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x + h * 0.65, h); }
-          ctx.stroke();
         }
         ctx.restore();
       }
@@ -1451,21 +1524,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       function buildPatternSvgUrl(key, inkHex, opacityPct, sizePct) {
         if (!key || key === 'none') return 'none';
         var op = ((opacityPct / 100) * (inkHex === '#FFFFFF' ? 0.85 : 0.78)).toFixed(2);
-        var unit = Math.round(20 * (sizePct / 100));
-        if (unit < 10) unit = 10;
+        var unit = Math.max(10, Math.round(20 * (sizePct / 100)));
+        var h2 = (unit / 2).toFixed(1), hdr = '<svg xmlns="http://www.w3.org/2000/svg" width="' + unit + '" height="' + unit + '">';
         var svg = '';
         if (key === 'dots') {
-          svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + unit + '" height="' + unit + '"><circle cx="' + (unit * 0.28).toFixed(1) + '" cy="' + (unit * 0.28).toFixed(1) + '" r="' + (unit * 0.12).toFixed(1) + '" fill="' + inkHex + '" fill-opacity="' + op + '"/><circle cx="' + (unit * 0.78).toFixed(1) + '" cy="' + (unit * 0.78).toFixed(1) + '" r="' + (unit * 0.12).toFixed(1) + '" fill="' + inkHex + '" fill-opacity="' + op + '"/></svg>';
-        } else if (key === 'grid') {
-          svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + unit + '" height="' + unit + '"><path d="M' + unit + ' 0H0V' + unit + '" fill="none" stroke="' + inkHex + '" stroke-opacity="' + op + '" stroke-width="1.2"/></svg>';
+          svg = hdr + '<circle cx="' + h2 + '" cy="' + h2 + '" r="' + (unit * 0.14).toFixed(1) + '" fill="' + inkHex + '" fill-opacity="' + op + '"/></svg>';
+        } else if (key === 'gingham') {
+          var gop = (op * 0.25).toFixed(2);
+          svg = hdr + '<rect width="' + (unit / 2) + '" height="' + unit + '" fill="' + inkHex + '" fill-opacity="' + gop + '"/><rect width="' + unit + '" height="' + (unit / 2) + '" fill="' + inkHex + '" fill-opacity="' + gop + '"/></svg>';
+        } else if (key === 'pinstripe') {
+          svg = hdr + '<rect width="1.5" height="' + unit + '" fill="' + inkHex + '" fill-opacity="' + (op * 0.6).toFixed(2) + '"/></svg>';
+        } else if (key === 'wave') {
+          svg = hdr + '<path d="M0 ' + h2 + ' Q' + (unit * 0.25).toFixed(1) + ' 0 ' + (unit * 0.5).toFixed(1) + ' ' + h2 + ' T' + unit + ' ' + h2 + '" fill="none" stroke="' + inkHex + '" stroke-width="2" stroke-opacity="' + op + '"/></svg>';
+        } else if (key === 'basketball') {
+          svg = hdr + '<circle cx="' + h2 + '" cy="' + h2 + '" r="' + (unit * 0.32).toFixed(1) + '" fill="none" stroke="' + inkHex + '" stroke-width="1.6" stroke-opacity="' + op + '"/><path d="M' + h2 + ' ' + (unit * 0.18).toFixed(1) + ' V' + (unit * 0.82).toFixed(1) + ' M' + (unit * 0.18).toFixed(1) + ' ' + h2 + ' H' + (unit * 0.82).toFixed(1) + '" stroke="' + inkHex + '" stroke-width="1.2" stroke-opacity="' + op + '"/></svg>';
         } else if (key === 'hearts') {
           var s = unit + 4;
           svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24"><path d="M12 19s-6.5-4.1-6.5-8.4A3.7 3.7 0 0 1 12 8.2a3.7 3.7 0 0 1 6.5 2.4C18.5 14.9 12 19 12 19z" fill="' + inkHex + '" fill-opacity="' + op + '" transform="scale(0.62) translate(4 4)"/></svg>';
         } else if (key === 'stars') {
           var s2 = unit + 4;
           svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + s2 + '" height="' + s2 + '" viewBox="0 0 24 24"><path d="M12 2Q12 12 22 12Q12 12 12 22Q12 12 2 12Q12 12 12 2Z" fill="' + inkHex + '" fill-opacity="' + op + '" transform="scale(0.6) translate(5 5)"/></svg>';
-        } else if (key === 'stripes') {
-          svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + unit + '" height="' + unit + '"><path d="M-4 ' + unit + ' L' + unit + ' -4 M0 ' + (unit + 8) + ' L' + (unit + 8) + ' 0" stroke="' + inkHex + '" stroke-opacity="' + op + '" stroke-width="2.4"/></svg>';
         }
         return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
       }
@@ -1627,6 +1705,31 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var slotDetectCache = new Map();
       var framePreparedCache = new Map();
 
+      /* Đổi toạ độ chuẩn hoá sang điểm ảnh với bước cố định (số nguyên): khoảng cách giữa các ô tuyệt đối bằng nhau */
+      function slotsPx(ns, W, H) {
+        if (!ns || !ns.length) return [];
+        var h = Math.round(ns[0].nh * H), wpx = Math.round(ns[0].nw * W), x = Math.round(ns[0].nx * W);
+        var y0 = Math.round(ns[0].ny * H);
+        var pitch = ns.length > 1 ? Math.round((ns[ns.length - 1].ny - ns[0].ny) * H / (ns.length - 1)) : 0;
+        return ns.map(function (s0, i) { return { x: x, y: y0 + i * pitch, w: wpx, h: h }; });
+      }
+      /* Làm đều các ô: cùng chiều cao và chiều rộng, khoảng cách bằng nhau.
+         Tâm ô đầu và ô cuối giữ nguyên theo khung, các ô giữa được chia đều ở giữa. */
+      function uniformizeSlots(ns) {
+        if (!ns || ns.length < 2) return ns;
+        var sorted = ns.slice().sort(function (a, b) { return a.ny - b.ny; });
+        var n = sorted.length, cx = 0, w = 0, h = 0;
+        sorted.forEach(function (s0) { cx += s0.nx + s0.nw / 2; w += s0.nw; h += s0.nh; });
+        cx /= n; w /= n; h /= n;
+        var first = sorted[0].ny + sorted[0].nh / 2;
+        var last = sorted[n - 1].ny + sorted[n - 1].nh / 2;
+        var step = (last - first) / (n - 1);
+        return sorted.map(function (s0, i) {
+          var c = first + step * i;
+          return { nx: cx - w / 2, ny: c - h / 2, nw: w, nh: h };
+        });
+      }
+
       function prepareOverlayFrame(frame, img) {
         if (!frame || !img || !img.complete || !img.naturalWidth) return null;
         if (framePreparedCache.has(frame.id)) return framePreparedCache.get(frame.id);
@@ -1672,10 +1775,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         mctx.drawImage(out, 0, 0, mw, mh);
         var md = mctx.getImageData(0, 0, mw, mh).data;
 
+        /* Cửa sổ có thể là trắng hoặc xám nhạt (kể cả hơi ấm): sáng và gần như không có màu */
+        function isWindowLike(r, g, b) {
+          var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          return (r + g + b) / 3 > 200 && mx - mn < 40;
+        }
+
         function isHolePixel(idx, useWhite) {
           var a = md[idx + 3];
           if (a < 45) return true;
-          return useWhite && md[idx] > 238 && md[idx + 1] > 238 && md[idx + 2] > 238;
+          return useWhite && isWindowLike(md[idx], md[idx + 1], md[idx + 2]);
         }
 
         function findBands(useWhite) {
@@ -1730,6 +1839,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           octx.restore();
         }
 
+        normSlots = uniformizeSlots(normSlots);
         var info = { canvas: out, w: cropW, h: cropH, normSlots: normSlots };
         framePreparedCache.set(frame.id, info);
         return info;
@@ -1738,12 +1848,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       function detectTransparentSlots(frame, img, targetW, targetH, fallbackSlots) {
         var prep = prepareOverlayFrame(frame, img);
         if (!prep || !prep.normSlots.length) return fallbackSlots;
-        return prep.normSlots.map(function (ns) {
+        return slotsPx(prep.normSlots, targetW, targetH).map(function (p) {
           return {
-            x: Math.max(0, ns.nx * targetW - 2),
-            y: Math.max(0, ns.ny * targetH - 2),
-            w: Math.min(targetW, ns.nw * targetW + 4),
-            h: Math.min(targetH, ns.nh * targetH + 4)
+            x: Math.max(0, p.x - 2),
+            y: Math.max(0, p.y - 2),
+            w: Math.min(targetW, p.w + 4),
+            h: Math.min(targetH, p.h + 4)
           };
         });
       }
@@ -1777,7 +1887,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var p = getEffectiveParams();
         var pSig = opts.cacheKey ? (opts.cacheKey + '_' + scale.toFixed(2) + '_' + JSON.stringify(p)) : '';
         var drawSlots = isOverlay
-          ? detectTransparentSlots(custom, getCustomImg(custom), w, h, layout.slots)
+          ? detectTransparentSlots(custom, getCustomImg(custom), w, h, layout.slots.map(function (s0) { return { x: s0.x * scale, y: s0.y * scale, w: s0.w * scale, h: s0.h * scale }; }))
           : layout.slots;
         drawSlots.forEach(function (sl, idx) {
           var sx = Math.round(isOverlay ? sl.x : sl.x * scale);
@@ -1976,6 +2086,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         });
       }
       function syncFrameControls() {
+        if (state.selectedSlot >= getLayout().count) state.selectedSlot = 0;
         document.querySelectorAll('[data-frame-color]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-frame-color') === state.frameColorKey); });
         document.querySelectorAll('[data-pat-key]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-pat-key') === state.patternKey); });
         var showPat = state.patternKey !== 'none';
@@ -2548,7 +2659,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
         var qrBox = $('resultQrBox');
         qrBox.innerHTML = '';
-        if (window.qrcode && shareUrl) {
+        if (window.qrcode && shareUrl && uploadedOk) {
           var q = window.qrcode(0, 'M');
           q.addData(shareUrl);
           q.make();
@@ -2703,6 +2814,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var card = e.target.closest('.layout-card'); if (!card) return;
         state.layoutKey = card.getAttribute('data-layout');
         $('layoutCards').querySelectorAll('.layout-card').forEach(function (c) { c.classList.toggle('active', c === card); });
+        /* Khung có ô trong suốt đang áp dụng mà số ô không khớp bố cục vừa chọn thì bỏ khung đi, để bố cục bạn chọn có đủ ô */
+        var curFrame = getActiveCustom();
+        if (curFrame && curFrame.natW) {
+          var prepCur = prepareOverlayFrame(curFrame, getCustomImg(curFrame));
+          var frameCount = prepCur && prepCur.normSlots ? prepCur.normSlots.length : 0;
+          if (frameCount && frameCount !== LAYOUTS[state.layoutKey].count) {
+            state.activeCustomFrameId = null;
+            showToast('Đã bỏ khung có ' + frameCount + ' ô vì không khớp với bố cục bạn vừa chọn');
+          }
+        }
+        syncFrameControls();
         if (state.selectedSlot >= getLayout().count) state.selectedSlot = 0;
         var active = getActiveCustom();
         if (active && active.mode === 'overlay' && active.layoutKey !== state.layoutKey) {
@@ -2761,7 +2883,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (state.isCapturing) return;
         if (state.videoDevices.length > 1) {
           state.activeDeviceIndex = (state.activeDeviceIndex + 1) % state.videoDevices.length;
-          startCamera({ deviceId: state.videoDevices[state.activeDeviceIndex].deviceId });
+          startCamera({ deviceId: state.videoDevices[state.activeDeviceIndex].deviceId, explicit: true });
         } else {
           state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
           startCamera({ facingMode: state.facingMode });
@@ -2933,7 +3055,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       window.LumiBooth = {
         injectPhoto: function (imgOrCanvas, slotIndex) { return putPhotoInSlot(imgOrCanvas, slotIndex === undefined ? state.selectedSlot : slotIndex, false); },
         exportBlob: function () { return buildExportCanvas().then(function (c) { return new Promise(function (res) { c.toBlob(res, 'image/png'); }); }); },
-        getState: function () { return { layoutKey: state.layoutKey, filled: filledCount(), total: getLayout().count }; }
+        getState: function () { return { layoutKey: state.layoutKey, filled: filledCount(), total: getLayout().count, slots: getLayout().slots }; }
       };
 
       try {
