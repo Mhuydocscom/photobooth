@@ -672,11 +672,10 @@
           <div class="shutter-dock">
             <div class="dock-left">
               <div class="timer-seg" id="timerSelect">
-                <button class="timer-btn" type="button" data-sec="0">Ngay</button>
                 <button class="timer-btn active" type="button" data-sec="3">3s</button>
                 <button class="timer-btn" type="button" data-sec="5">5s</button>
+                <button class="timer-btn" type="button" data-sec="10">10s</button>
                 <button class="timer-btn" type="button" data-sec="15">15s</button>
-                <button class="timer-btn" type="button" data-sec="30">30s</button>
               </div>
               <button class="btn btn-soft btn-sm is-locked" id="autoShootBtn" type="button">Chụp tự động</button>
             </div>
@@ -1464,88 +1463,115 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ctx.moveTo(cx + c, cy - c); ctx.quadraticCurveTo(cx - 0.2 * r, cy, cx + c, cy + c);
         ctx.stroke();
       }
-      function drawPattern(ctx, w, h, key, inkHex, opacityPct, sizePct, s) {
+      /* Hình chỉ được vẽ khi nằm trọn trong ảnh và không chạm ô ảnh, chữ hay mã QR, nên không bao giờ bị cắt dở */
+      function patternFits(x, y, r, w, h, blocks) {
+        if (x - r < 0 || x + r > w || y - r < 0 || y + r > h) return false;
+        for (var i = 0; i < blocks.length; i++) {
+          var q = blocks[i];
+          var dx = Math.max(q.x - x, 0, x - (q.x + q.w)), dy = Math.max(q.y - y, 0, y - (q.y + q.h));
+          if (dx * dx + dy * dy < r * r) return false;
+        }
+        return true;
+      }
+      /* Trục lưới: cột đối xứng quanh giữa ảnh và đi qua giữa hai lề; hàng đi qua đúng giữa khe các ô và lặp theo nhịp ô */
+      function patternAxes(w, h, want, slots, pad) {
+        var half = w / 2 - pad / 2;
+        var sx = half / Math.max(1, Math.round(half / want));
+        var y0 = h / 2, sy = want, rows = [];
+        slots.forEach(function (q) { if (!rows.some(function (t) { return Math.abs(t.y - q.y) < 2; })) rows.push(q); });
+        rows.sort(function (a, b) { return a.y - b.y; });
+        if (rows.length > 1) {
+          var pitch = rows[1].y - rows[0].y;
+          sy = pitch / (2 * Math.max(1, Math.round(pitch / (2 * want))));
+          y0 = (rows[0].y + rows[0].h + rows[1].y) / 2;
+        }
+        return { cx: w / 2, sx: sx, y0: y0, sy: sy,
+                 nx: Math.ceil(w / 2 / sx) + 1, j0: Math.floor(-y0 / sy) - 1, j1: Math.ceil((h - y0) / sy) + 1 };
+      }
+      /* Duyệt mọi điểm lưới; hàng lẻ lệch nửa bước nên vẫn đối xứng trái phải */
+      function patternEach(ax, draw) {
+        for (var j = ax.j0; j <= ax.j1; j++) {
+          var odd = Math.abs(j % 2) === 1, y = ax.y0 + j * ax.sy;
+          for (var i = -ax.nx; i <= ax.nx; i++) draw(ax.cx + (i + (odd ? 0.5 : 0)) * ax.sx, y, odd);
+        }
+      }
+      function drawPattern(ctx, w, h, key, inkHex, opacityPct, sizePct, s, geo) {
         if (!key || key === 'none') return;
+        var slots = (geo && geo.slots) || [], pad = (geo && geo.pad) || 68 * s;
+        var blocks = slots.concat((geo && geo.keep) || []);
         ctx.save();
         ctx.globalAlpha = Math.max(0.08, Math.min(1, opacityPct / 100)) * (inkHex === '#FFFFFF' ? 0.8 : 0.72);
         ctx.fillStyle = inkHex; ctx.strokeStyle = inkHex;
-        var k = (sizePct / 100) * s, x, y, row, step, i, j, cell;
+        var k = (sizePct / 100) * s, ax, i, j, a, b;
         if (key === 'dots') {
-          step = Math.max(4, Math.round(40 * k));
           var rad = Math.max(1, 4.5 * k);
-          for (y = step * 0.5, row = 0; y < h + step; y += step, row++) {
-            for (x = (row % 2 ? step / 2 : 0); x < w + step; x += step) {
-              ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
-            }
-          }
+          patternEach(patternAxes(w, h, 40 * k, slots, pad), function (x, y) {
+            if (patternFits(x, y, rad, w, h, blocks)) { ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); }
+          });
+        } else if (key === 'basketball') {
+          var br = Math.max(3, 15 * k), blw = Math.max(1, 2.2 * k);
+          patternEach(patternAxes(w, h, 100 * k, slots, pad), function (x, y) {
+            if (patternFits(x, y, br + blw / 2, w, h, blocks)) drawBasketball(ctx, x, y, br, blw);
+          });
+        } else if (key === 'hearts') {
+          var hs = 13 * k;
+          patternEach(patternAxes(w, h, 100 * k, slots, pad), function (x, y) {
+            if (patternFits(x, y, hs * 1.05, w, h, blocks)) drawMiniHeart(ctx, x, y - 0.075 * hs, hs);
+          });
+        } else if (key === 'stars') {
+          patternEach(patternAxes(w, h, 100 * k, slots, pad), function (x, y, odd) {
+            var sr = (odd ? 11 : 16) * k;
+            if (patternFits(x, y, sr, w, h, blocks)) drawSparkle(ctx, x, y, sr);
+          });
         } else if (key === 'gingham') {
-          cell = Math.max(4, Math.round(34 * k));
+          ax = patternAxes(w, h, 68 * k, slots, pad);
           ctx.globalAlpha *= 0.2;
-          for (i = 0, x = 0; x < w; x += cell, i++) if (i % 2 === 0) ctx.fillRect(x, 0, cell, h);
-          for (j = 0, y = 0; y < h; y += cell, j++) if (j % 2 === 0) ctx.fillRect(0, y, w, cell);
+          for (i = -ax.nx; i <= ax.nx; i++) {
+            a = Math.round(ax.cx + i * ax.sx - ax.sx / 4); b = Math.round(ax.cx + i * ax.sx + ax.sx / 4);
+            ctx.fillRect(a, 0, b - a, h);
+          }
+          for (j = ax.j0; j <= ax.j1; j++) {
+            a = Math.round(ax.y0 + j * ax.sy - ax.sy / 4); b = Math.round(ax.y0 + j * ax.sy + ax.sy / 4);
+            ctx.fillRect(0, a, w, b - a);
+          }
         } else if (key === 'pinstripe') {
-          step = Math.max(3, Math.round(22 * k));
+          ax = patternAxes(w, h, 22 * k, slots, pad);
           ctx.lineWidth = Math.max(1, 1.6 * k);
           ctx.globalAlpha *= 0.55;
           ctx.beginPath();
-          for (x = Math.round(step / 2); x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+          for (i = -ax.nx; i <= ax.nx; i++) { a = ax.cx + i * ax.sx; ctx.moveTo(a, 0); ctx.lineTo(a, h); }
           ctx.stroke();
         } else if (key === 'wave') {
-          var rowStep = Math.max(8, Math.round(60 * k)), period = Math.max(20, 150 * k), amp = Math.max(2, 9 * k);
+          ax = patternAxes(w, h, 60 * k, slots, pad);
+          var period = Math.max(20, 150 * k), amp = Math.max(2, Math.min(9 * k, ax.sy * 0.2));
           ctx.lineWidth = Math.max(1, 3 * k); ctx.lineCap = 'round';
-          for (y = rowStep * 0.5, row = 0; y < h + rowStep; y += rowStep, row++) {
+          for (j = ax.j0; j <= ax.j1; j++) {
+            var y1 = ax.y0 + j * ax.sy, phase = Math.abs(j % 2) === 1 ? Math.PI : 0;
             ctx.beginPath();
-            for (x = -period; x <= w + period; x += 4) {
-              var yy = y + amp * Math.sin((x / period) * Math.PI * 2 + (row % 2 ? Math.PI : 0));
-              if (x <= -period) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+            for (a = -4; a <= w + 4; a += 4) {
+              b = y1 + amp * Math.cos(((a - ax.cx) / period) * Math.PI * 2 + phase);
+              if (a === -4) ctx.moveTo(a, b); else ctx.lineTo(a, b);
             }
             ctx.stroke();
-          }
-        } else if (key === 'basketball') {
-          step = Math.max(12, Math.round(110 * k));
-          var br = Math.max(3, 15 * k), blw = Math.max(1, 2.2 * k);
-          for (y = step * 0.5, row = 0; y < h + step; y += step, row++) {
-            for (x = (row % 2 ? step / 2 : step * 0.2); x < w + step; x += step) drawBasketball(ctx, x, y, br, blw);
-          }
-        } else if (key === 'hearts') {
-          step = 112 * k;
-          for (y = step * 0.45, row = 0; y < h + step; y += step, row++) {
-            for (x = (row % 2 ? step / 2 : step * 0.15); x < w + step; x += step) drawMiniHeart(ctx, x, y, 15 * k);
-          }
-        } else if (key === 'stars') {
-          step = 118 * k;
-          for (y = step * 0.45, row = 0; y < h + step; y += step, row++) {
-            for (x = (row % 2 ? step / 2 : step * 0.2); x < w + step; x += step) drawSparkle(ctx, x, y, (row % 2 ? 12 : 19) * k);
           }
         }
         ctx.restore();
       }
 
-      function buildPatternSvgUrl(key, inkHex, opacityPct, sizePct) {
-        if (!key || key === 'none') return 'none';
-        var op = ((opacityPct / 100) * (inkHex === '#FFFFFF' ? 0.85 : 0.78)).toFixed(2);
-        var unit = Math.max(10, Math.round(20 * (sizePct / 100)));
-        var h2 = (unit / 2).toFixed(1), hdr = '<svg xmlns="http://www.w3.org/2000/svg" width="' + unit + '" height="' + unit + '">';
-        var svg = '';
-        if (key === 'dots') {
-          svg = hdr + '<circle cx="' + h2 + '" cy="' + h2 + '" r="' + (unit * 0.14).toFixed(1) + '" fill="' + inkHex + '" fill-opacity="' + op + '"/></svg>';
-        } else if (key === 'gingham') {
-          var gop = (op * 0.25).toFixed(2);
-          svg = hdr + '<rect width="' + (unit / 2) + '" height="' + unit + '" fill="' + inkHex + '" fill-opacity="' + gop + '"/><rect width="' + unit + '" height="' + (unit / 2) + '" fill="' + inkHex + '" fill-opacity="' + gop + '"/></svg>';
-        } else if (key === 'pinstripe') {
-          svg = hdr + '<rect width="1.5" height="' + unit + '" fill="' + inkHex + '" fill-opacity="' + (op * 0.6).toFixed(2) + '"/></svg>';
-        } else if (key === 'wave') {
-          svg = hdr + '<path d="M0 ' + h2 + ' Q' + (unit * 0.25).toFixed(1) + ' 0 ' + (unit * 0.5).toFixed(1) + ' ' + h2 + ' T' + unit + ' ' + h2 + '" fill="none" stroke="' + inkHex + '" stroke-width="2" stroke-opacity="' + op + '"/></svg>';
-        } else if (key === 'basketball') {
-          svg = hdr + '<circle cx="' + h2 + '" cy="' + h2 + '" r="' + (unit * 0.32).toFixed(1) + '" fill="none" stroke="' + inkHex + '" stroke-width="1.6" stroke-opacity="' + op + '"/><path d="M' + h2 + ' ' + (unit * 0.18).toFixed(1) + ' V' + (unit * 0.82).toFixed(1) + ' M' + (unit * 0.18).toFixed(1) + ' ' + h2 + ' H' + (unit * 0.82).toFixed(1) + '" stroke="' + inkHex + '" stroke-width="1.2" stroke-opacity="' + op + '"/></svg>';
-        } else if (key === 'hearts') {
-          var s = unit + 4;
-          svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24"><path d="M12 19s-6.5-4.1-6.5-8.4A3.7 3.7 0 0 1 12 8.2a3.7 3.7 0 0 1 6.5 2.4C18.5 14.9 12 19 12 19z" fill="' + inkHex + '" fill-opacity="' + op + '" transform="scale(0.62) translate(4 4)"/></svg>';
-        } else if (key === 'stars') {
-          var s2 = unit + 4;
-          svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + s2 + '" height="' + s2 + '" viewBox="0 0 24 24"><path d="M12 2Q12 12 22 12Q12 12 12 22Q12 12 2 12Q12 12 12 2Z" fill="' + inkHex + '" fill-opacity="' + op + '" transform="scale(0.6) translate(5 5)"/></svg>';
-        }
-        return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+      /* Nền ô mẫu ở bước chọn bố cục: vẽ bằng đúng hàm họa tiết của ảnh xuất, theo đúng vị trí các ô mẫu */
+      function mockPatternUrl(mf, theme) {
+        if (state.patternKey === 'none') return 'none';
+        var isGrid = mf.classList.contains('m-grid2x2'), isThree = mf.classList.contains('m-strip3');
+        var cols = isGrid ? 2 : 1, rows = isThree ? 3 : (isGrid ? 2 : 4);
+        var q = 3, W = (isGrid ? 146 : (isThree ? 74 : 60)) * q, H = (isGrid ? 126 : 150) * q;
+        var pad = 7 * q, padBottom = 18 * q, gap = 4 * q;
+        var sw = (W - 2 * pad - (cols - 1) * gap) / cols, sh = (H - pad - padBottom - (rows - 1) * gap) / rows;
+        var slots = [];
+        for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) slots.push({ x: pad + c * (sw + gap), y: pad + r * (sh + gap), w: sw, h: sh });
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var fit = { dots: 0.9, gingham: 0.6, pinstripe: 0.8, wave: 0.55, basketball: 0.5, hearts: 0.55, stars: 0.5 }[state.patternKey] || 0.6;
+        drawPattern(cv.getContext('2d'), W, H, state.patternKey, theme.patInk, state.patternOpacity, state.patternScale, fit, { slots: slots, pad: pad });
+        return 'url(' + cv.toDataURL('image/png') + ')';
       }
 
       /* ===== Chỉnh màu Xingtu / Wink + Làm nét nhẹ ===== */
@@ -1882,7 +1908,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             var bImg = getCustomImg(custom);
             if (bImg && bImg.complete && bImg.naturalWidth > 0) drawCover(ctx, bImg, 0, 0, w, h);
           }
-          drawPattern(ctx, w, h, state.patternKey, theme.patInk, state.patternOpacity, state.patternScale, scale);
+          var patSlots = layout.slots.map(function (q) { return { x: q.x * scale, y: q.y * scale, w: q.w * scale, h: q.h * scale }; });
+          var patQr = getShotQr() ? getQrRect(layout, scale) : null, patKeep = [];
+          if (patQr) patKeep.push({ x: patQr.x, y: patQr.y, w: patQr.labelRight - patQr.x, h: patQr.s });
+          if (state.caption.trim() || state.showDate) patKeep.push({ x: w * 0.28, y: h - footerH * 0.78, w: w * 0.44, h: footerH * 0.66 });
+          drawPattern(ctx, w, h, state.patternKey, theme.patInk, state.patternOpacity, state.patternScale, scale,
+                      { slots: patSlots, pad: (layout.pad || 68) * scale, keep: patKeep });
         }
         var p = getEffectiveParams();
         var pSig = opts.cacheKey ? (opts.cacheKey + '_' + scale.toFixed(2) + '_' + JSON.stringify(p)) : '';
@@ -2077,12 +2108,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       function sizeText(val) { return val < 82 ? 'Nhỏ' : (val > 125 ? 'Lớn' : 'Vừa'); }
       function syncMockupVisuals() {
         var theme = getColor();
-        var svgBg = buildPatternSvgUrl(state.patternKey, theme.patInk, state.patternOpacity, state.patternScale);
         document.querySelectorAll('.mock-frame').forEach(function (mf) {
           mf.style.setProperty('--mock-bg', theme.bg);
           mf.style.setProperty('--mock-border', theme.border);
           mf.style.setProperty('--mock-slot', theme.slotBg);
-          mf.style.backgroundImage = svgBg;
+          mf.style.backgroundImage = mockPatternUrl(mf, theme);
+          mf.style.backgroundSize = '100% 100%';
+          mf.style.backgroundRepeat = 'no-repeat';
         });
       }
       function syncFrameControls() {
